@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Zee Info Tamizh</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+
+<style>
+body { margin:0; font-family:Arial; background:#0f172a; color:white; }
+header { background:#1e293b; text-align:center; padding:20px; }
+.container { max-width:900px; margin:auto; padding:20px; }
+.card { background:#1e293b; padding:15px; margin:15px 0; border-radius:10px; }
+input, textarea { width:100%; padding:10px; margin:5px 0; border:none; border-radius:5px; }
+button { padding:8px 12px; background:#38bdf8; border:none; border-radius:5px; cursor:pointer; }
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>Zee Info Tamizh ⚡</h1>
+<p>Latest Info Page</p>
+</header>
+
+<div class="container">
+
+<!-- ADMIN LOGIN -->
+<div class="card">
+<h3>Admin Login</h3>
+<input type="email" id="adminEmail" placeholder="Email"><br>
+<input type="password" id="adminPass" placeholder="Password"><br>
+<button onclick="adminLogin()">Login</button>
+</div>
+
+<!-- ADMIN PANEL -->
+<div class="card" id="adminPanel" style="display:none;">
+<h2>Admin Dashboard</h2>
+<input type="text" id="title" placeholder="Title"><br>
+<textarea id="content" placeholder="Content"></textarea><br>
+<button onclick="addPost()">Publish</button>
+</div>
+
+<!-- POSTS -->
+<div id="posts"></div>
+
+</div>
+
+<script>
+const supabase = window.supabase.createClient(
+  "https://gcedmvdulfyiazlqcobp.supabase.co",
+  "YOUR_ANON_KEY"
+);
+
+const ADMIN_EMAIL = "zahracadir2005@gmail.com";
+let isAdmin = false;
+
+// 🔐 ADMIN LOGIN
+async function adminLogin() {
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: adminEmail.value,
+    password: adminPass.value
+  });
+
+  if (error) {
+    alert("Login failed");
+    return;
+  }
+
+  if (data.user.email === ADMIN_EMAIL) {
+    isAdmin = true;
+    document.getElementById("adminPanel").style.display = "block";
+  }
+
+  loadPosts();
+}
+
+// ➕ ADD POST
+async function addPost() {
+  const { error } = await supabase.from("posts").insert([{
+    title: title.value,
+    content: content.value
+  }]);
+
+  if (error) {
+    alert("Error posting");
+    return;
+  }
+
+  loadPosts();
+}
+
+// 📄 LOAD POSTS
+async function loadPosts() {
+  const { data } = await supabase
+    .from("posts")
+    .select("*")
+    .order("created_at", { ascending:false });
+
+  posts.innerHTML = "";
+
+  data.forEach(post => {
+    posts.innerHTML += `
+      <div class="card">
+        <h2>${post.title}</h2>
+        <p>${post.content}</p>
+        ${isAdmin ? `<button onclick="deletePost('${post.id}')">Delete</button>` : ""}
+      </div>
+    `;
+  });
+}
+
+// ❌ DELETE
+async function deletePost(id) {
+  await supabase.from("posts").delete().eq("id", id);
+  loadPosts();
+}
+
+loadPosts();
+</script>
+
+</body>
+</html>
